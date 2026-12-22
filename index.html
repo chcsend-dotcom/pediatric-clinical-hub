@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>兒科臨床用藥與急重症決策總站</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🩺</div>
+        <div>
+          <h1>兒科臨床用藥與急重症決策總站</h1>
+          <small>嚴格依據 264 份 DynaMed &amp; UpToDate 兒科實證文獻建置</small>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input id="globalSearch" class="search-input" type="text" placeholder="🔍 全站秒搜：藥名 / 商品名 (Antiphen, Dormicum, Keppra) / ATC 碼 (J01DC) / 疾病 (Croup, PALS, 抽筋)..." autocomplete="off" />
+        <button id="searchClear" class="search-clear" title="清除">✕</button>
+        <div id="searchDropdown" class="search-results-dropdown"></div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnTheme" class="btn-top" title="切換明亮／深色版面">🌙 深色模式</button>
+        <button id="btnVersion" class="btn-top" title="檢視每次改版異動">
+          <span>📋 版本歷程</span>
+          <span class="ver-pill" id="verPill">v2.0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Patient Weight & Age Bar -->
+  <section class="patient-bar">
+    <div class="patient-bar-inner">
+      <div class="param-group">
+        <label for="ptWeight">👶 體重 (kg)</label>
+        <input id="ptWeight" class="param-input" type="number" min="0.5" max="120" step="0.5" value="15" />
+      </div>
+      <div class="param-group">
+        <label for="ptAge">年齡</label>
+        <input id="ptAge" class="param-input" type="number" min="0" max="18" step="1" value="3" />
+        <select id="ptAgeUnit" class="param-select">
+          <option value="y" selected>歲 (yr)</option>
+          <option value="m">個月 (mo)</option>
+          <option value="d">天 (day)</option>
+        </select>
+      </div>
+      <div class="preset-chips" id="weightPresets">
+        <button class="preset-chip" data-w="4" data-a="2" data-u="m">4kg (2m)</button>
+        <button class="preset-chip" data-w="8" data-a="8" data-u="m">8kg (8m)</button>
+        <button class="preset-chip" data-w="10" data-a="1" data-u="y">10kg (1y)</button>
+        <button class="preset-chip active" data-w="15" data-a="3" data-u="y">15kg (3y)</button>
+        <button class="preset-chip" data-w="20" data-a="6" data-u="y">20kg (6y)</button>
+        <button class="preset-chip" data-w="30" data-a="9" data-u="y">30kg (9y)</button>
+        <button class="preset-chip" data-w="40" data-a="12" data-u="y">40kg (12y)</button>
+      </div>
+      <div class="age-alerts" id="ageAlerts"></div>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs" id="navTabs">
+    <button class="nav-tab active" data-tab="calc">⚡ 兒科即時計算機</button>
+    <button class="nav-tab" data-tab="formulary">📖 專業小兒藥典＋ATC反查 <span class="tab-badge" id="badgeDrugs">120</span></button>
+    <button class="nav-tab" data-tab="topics">🩺 疾病指引・生命徵象・疫苗 <span class="tab-badge" id="badgeTopics">100</span></button>
+    <button class="nav-tab" data-tab="audit">🔍 實證劑量覆核報告 <span class="tab-badge" style="background:#dc2626;color:#fff;">10</span></button>
+    <button class="nav-tab" data-tab="sources">📚 264 份實證來源</button>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="main-container">
+    <!-- TAB 1: CALCULATORS -->
+    <section id="tab-calc" class="tab-panel active">
+      <div class="panel-toolbar">
+        <span style="font-size:13px;color:var(--text-muted);font-weight:600;">所有劑量隨上方體重與年齡即時連動；點擊任一卡片標題可單獨收合或展開。</span>
+        <button id="btnToggleCalcCards" class="btn-outline">📁 全部收合</button>
+      </div>
+
+      <div class="grid-2" id="calcCardsWrap">
+        <!-- RSI Calculator -->
+        <div class="card collapsible-card">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> 🫁 小兒 RSI 快速順序插管劑量計算機</h2>
+            <span class="badge badge-info">UpToDate 實證對照</span>
+          </div>
+          <div class="card-body">
+            <div id="rsiCalcBody"></div>
+            <div class="note-box warn">
+              <strong>UpToDate 實證提醒：</strong>① Rocuronium RSI 建議 <b>1–1.2 mg/kg</b>（0.6 mg/kg 起效較慢）；② Atropine 已取消 0.1 mg 最低劑量（&lt;5 kg 勿強制 0.1 mg）；③ 血流動力學不穩優先改用 <b>Ketamine 1–2 mg/kg</b> 或 <b>Etomidate 0.3 mg/kg</b>；④ 蛋豆過敏已非 Propofol 禁忌。
+            </div>
+          </div>
+        </div>
+
+        <!-- Maintenance Fluid & TAITA Calculator -->
+        <div class="card collapsible-card">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> 💧 4-2-1 維持輸液與 TAITA 點滴計算機</h2>
+            <span class="badge badge-cat">DynaMed 輸液指引</span>
+          </div>
+          <div class="card-body">
+            <div id="fluidCalcBody"></div>
+            <div class="note-box warn">
+              <strong>DynaMed / AAP 指引提醒：</strong>TAITA 2（Na 40 mEq/L）屬低張液；針對 28 天–18 歲住院兒童，實證強烈建議首選<strong>等張維持液（D5NS / D5LR 加適量 KCl）</strong>以預防院內低血鈉，若使用 TAITA 系列請監測血鈉。
+            </div>
+          </div>
+        </div>
+
+        <!-- Antipyretics Calculator -->
+        <div class="card collapsible-card">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> 🌡️ 退燒止痛與 Tamiflu 精準計算機</h2>
+            <span class="badge badge-cat">DynaMed 實證劑量</span>
+          </div>
+          <div class="card-body">
+            <div id="feverCalcBody"></div>
+          </div>
+        </div>
+
+        <!-- Seizure Calculator -->
+        <div class="card collapsible-card">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> ⚡ 小兒抽筋 1 / 2 / 3 線劑量計算機</h2>
+            <span class="badge badge-critical">UpToDate SE (ESETT)</span>
+          </div>
+          <div class="card-body">
+            <div id="seizureCalcBody"></div>
+          </div>
+        </div>
+
+        <!-- Emergency Orders Calculator -->
+        <div class="card collapsible-card" style="grid-column: 1 / -1;">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> 🚨 兒科急症組套計算機（Anaphylaxis 過敏・高血鉀・PALS 急救・貧血輸血・Croup）</h2>
+            <span class="badge badge-critical">DynaMed &amp; UpToDate 急救實證</span>
+          </div>
+          <div class="card-body">
+            <div id="emergCalcBody"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FORMULARY + ATC REVERSE LOOKUP -->
+    <section id="tab-formulary" class="tab-panel">
+      <div class="atc-banner" id="atcBanner">
+        <div>
+          <strong>🧬 ATC 同類相似藥物反查中：</strong>
+          <span id="atcBannerText"></span>
+        </div>
+        <button class="filter-btn active" id="btnClearAtc">✕ 清除 ATC 篩選，顯示全部藥典</button>
+      </div>
+
+      <div class="filter-bar" id="drugCatBar"></div>
+
+      <div class="panel-toolbar">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;">
+          <input id="drugLocalFilter" class="search-input" style="max-width:390px;" placeholder="篩選藥典（藥名、商品名、ATC碼，例如 J01D、Keppra、Baktar）..." />
+          <span id="drugCountLabel" style="font-size:12.5px;color:var(--text-muted);font-weight:600;"></span>
+        </div>
+        <div class="seg-group" id="drugSortGroup" title="切換藥典排列方式">
+          <button class="seg-btn active" data-sort="name">🔤 依英文成分名 (A–Z)</button>
+          <button class="seg-btn" data-sort="atc">🧬 依 ATC Code 排序</button>
+        </div>
+      </div>
+
+      <div class="grid-2" id="drugListGrid"></div>
+    </section>
+
+    <!-- TAB 3: TOPICS, VITAL SIGNS, VACCINES -->
+    <section id="tab-topics" class="tab-panel">
+      <div class="panel-toolbar">
+        <span style="font-size:13px;color:var(--text-muted);font-weight:600;">內建互動式生命徵象判定、台灣疫苗 4 種視圖，以及 100 篇中／英雙語兒科臨床指引（點擊開啟懸浮視窗）。</span>
+        <button id="btnToggleTopicRefCards" class="btn-outline">📁 收合生命徵象／疫苗</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;" id="topicRefCardsWrap">
+        <!-- Pediatric Vital Signs Reference -->
+        <div class="card collapsible-card">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> ❤️ 小兒正常生命徵象參考（PALS）</h2>
+            <div class="seg-group" id="vitalsModeGroup">
+              <button class="seg-btn active" data-vmode="table">📊 表格版</button>
+              <button class="seg-btn" data-vmode="checker">🩺 輸入判定版</button>
+            </div>
+          </div>
+          <div class="card-body" id="vitalsBody"></div>
+        </div>
+
+        <!-- Taiwan Pediatric Vaccine Schedule -->
+        <div class="card collapsible-card">
+          <div class="card-header collapsible-head">
+            <h2 class="card-title"><span class="collapse-icon">▼</span> 💉 台灣兒童常規疫苗時程速查</h2>
+            <div class="seg-group" id="vaxModeGroup">
+              <button class="seg-btn active" data-xmode="table">📊 表格版</button>
+              <button class="seg-btn" data-xmode="text">📝 文字版</button>
+              <button class="seg-btn" data-xmode="gantt">📅 甘特圖</button>
+              <button class="seg-btn" data-xmode="age">🎯 年齡速查</button>
+            </div>
+          </div>
+          <div class="card-body" id="vaxBody"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📚 兒科臨床指引庫（85 篇 DynaMed ＋ 15 篇 UpToDate 急重症專論）</h2>
+          <span class="badge badge-info">點擊任一指引開啟中／英雙語懸浮視窗</span>
+        </div>
+        <div class="filter-bar" id="topicCatBar"></div>
+        <div style="margin-bottom:12px;">
+          <input id="topicLocalFilter" class="search-input" style="max-width:420px;" placeholder="搜尋兒科疾病指引（如 PALS、Croup、Meningitis、DKA、Sepsis、RSI）..." />
+        </div>
+        <div class="grid-2" id="topicListGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUDIT REPORT -->
+    <section id="tab-audit" class="tab-panel">
+      <div class="card-header">
+        <h2 class="card-title">🔍 兒科常用劑量與急重症指引實證覆核對照表</h2>
+        <span class="badge badge-info">依據 264 份 DynaMed &amp; UpToDate 實證文獻逐項比對</span>
+      </div>
+      <div id="auditList"></div>
+    </section>
+
+    <!-- TAB 5: SOURCES MANIFEST -->
+    <section id="tab-sources" class="tab-panel">
+      <div class="card-header">
+        <h2 class="card-title">📚 本站實證文獻來源總覽（共 264 份 PDF）</h2>
+      </div>
+      <div id="sourcesBody"></div>
+    </section>
+  </main>
+
+  <!-- Floating Drug / Topic Detail Modal (Large, Bilingual CN/EN) -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <div style="flex:1;min-width:220px;">
+          <h2 id="detailModalTitle" style="margin:0 0 4px;font-size:19px;color:var(--primary-dark);"></h2>
+          <div id="detailModalSub" style="font-size:12.5px;color:var(--text-muted);"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="seg-group" id="modalLangToggle">
+            <button class="seg-btn active" data-lang="zh">繁體中文版</button>
+            <button class="seg-btn" data-lang="en">English 原文版</button>
+          </div>
+          <button id="closeDetailModal" class="modal-close" title="關閉 (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Floating Version Changelog Modal -->
+  <div id="versionModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 style="margin:0;font-size:18px;color:var(--primary-dark);">📋 改版歷程與實證資料版本說明</h2>
+        <button id="closeVersionModal" class="modal-close" title="關閉 (Esc)">✕</button>
+      </div>
+      <div class="modal-body" id="versionModalBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
