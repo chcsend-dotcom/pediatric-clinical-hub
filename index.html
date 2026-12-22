@@ -68,8 +68,9 @@
     <button class="nav-tab active" data-tab="calc">⚡ 兒科即時計算機</button>
     <button class="nav-tab" data-tab="formulary">📖 專業小兒藥典＋ATC反查 <span class="tab-badge" id="badgeDrugs">120</span></button>
     <button class="nav-tab" data-tab="topics">🩺 疾病指引・生命徵象・疫苗 <span class="tab-badge" id="badgeTopics">100</span></button>
+    <button class="nav-tab" data-tab="padview">📙 乖乖手冊對照 <span class="tab-badge" style="background:#d97706;color:#fff;" id="badgePadview">62</span></button>
     <button class="nav-tab" data-tab="audit">🔍 實證劑量覆核報告 <span class="tab-badge" style="background:#dc2626;color:#fff;">10</span></button>
-    <button class="nav-tab" data-tab="sources">📚 264 份實證來源</button>
+    <button class="nav-tab" data-tab="sources">📚 265 份原檔 PDF</button>
   </nav>
 
   <!-- Main Workspace -->
@@ -219,6 +220,36 @@
       </div>
     </section>
 
+    <!-- TAB 3.5: TAIWAN PADVIEW HANDBOOK -->
+    <section id="tab-padview" class="tab-panel">
+      <div class="cpa-callout trap" style="margin-top:0;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div class="cpa-callout-title" style="margin-bottom:4px;">📙 台灣兒科《乖乖手冊》兒童常用藥品簡表（padview2022May25）— 補充參考對照</div>
+            <div style="font-size:13px;color:var(--text);">
+              本區資料<strong>完整引用自台灣兒科《乖乖手冊》(padview2022May25.pdf)</strong>，絕不取代既有 DynaMed／UpToDate 實證。凡與國際實證有差異者均以 <span class="badge badge-critical">⚠️ 與實證衝突</span> 醒目標註並提供原檔跳頁連結。
+            </div>
+          </div>
+          <a href="pdfs/padview2022May25.pdf" target="_blank" rel="noopener" class="pdf-link-btn padview">📄 開啟完整《乖乖手冊》PDF (16 頁) ↗</a>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="padviewCatBar"></div>
+      <div class="panel-toolbar">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;">
+          <input id="padviewFilter" class="search-input" style="max-width:360px;" placeholder="搜尋乖乖手冊藥名、台灣商品名 (Anti-phen, Voren, Cypromin, Curam)..." />
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;color:var(--danger);">
+            <input type="checkbox" id="padviewConflictOnly" style="width:16px;height:16px;accent-color:var(--danger);" />
+            ⚠️ 僅顯示與 DynaMed／UpToDate 衝突項目
+          </label>
+        </div>
+        <span id="padviewWeightBadge" class="badge badge-info">目前連動體重：15 kg</span>
+      </div>
+
+      <div id="padviewTableWrap" class="modal-table-wrap" style="margin-bottom:18px;"></div>
+      <div class="grid-2" id="padviewRefCards"></div>
+    </section>
+
     <!-- TAB 4: AUDIT REPORT -->
     <section id="tab-audit" class="tab-panel">
       <div class="card-header">
@@ -231,7 +262,7 @@
     <!-- TAB 5: SOURCES MANIFEST -->
     <section id="tab-sources" class="tab-panel">
       <div class="card-header">
-        <h2 class="card-title">📚 本站實證文獻來源總覽（共 264 份 PDF）</h2>
+        <h2 class="card-title">📚 本站實證文獻與原檔 PDF 來源總覽（共 265 份 PDF）</h2>
       </div>
       <div id="sourcesBody"></div>
     </section>

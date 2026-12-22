@@ -1079,6 +1079,83 @@ table.modal-table tr:hover td { background: var(--surface-hover); }
 .sop-title { font-weight: 800; font-size: 14px; color: var(--text); margin-bottom: 3px; }
 .sop-detail { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
 
+/* Direct PDF Source Verification Bar & Padview Conflict Box */
+.pdf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  margin-top: 14px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1.5px dashed var(--border-strong);
+}
+.pdf-bar-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  margin-right: 4px;
+}
+.pdf-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12.2px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1.5px solid var(--primary);
+  background: var(--surface);
+  color: var(--primary-dark);
+  transition: all 0.15s;
+}
+.pdf-link-btn:hover {
+  background: var(--primary);
+  color: #fff;
+}
+.pdf-link-btn.dynamed {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.pdf-link-btn.dynamed:hover {
+  background: var(--ok);
+  color: #fff;
+}
+.pdf-link-btn.padview {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.pdf-link-btn.padview:hover {
+  background: var(--warn);
+  color: #fff;
+}
+.padview-card {
+  border: 1.5px solid var(--warn-border);
+  border-left: 5px solid var(--warn);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 14px;
+  background: var(--warn-bg);
+}
+.padview-card.conflict {
+  border-color: var(--danger-border);
+  border-left-color: var(--danger);
+}
+.conflict-banner {
+  margin-top: 9px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
 /* Vital Signs Interactive Checker */
 .vitals-form {
   display: grid;

@@ -13,6 +13,7 @@
   let activeAtcFilter = null;
   let drugSortMode = "name"; // 'name' | 'atc'
   let activeTopicCat = "全部";
+  let activePadviewCat = "全部";
   let vitalsMode = "table"; // 'table' | 'checker'
   let vaxMode = "table"; // 'table' | 'text' | 'gantt' | 'age'
 
@@ -476,6 +477,45 @@
     renderEmergCalc();
     renderVitalsSection();
     renderVaxSection();
+    renderPadviewTable();
+  }
+
+  function renderPdfLinksBar(links) {
+    if (!links || !links.length) return "";
+    return `
+      <div class="pdf-bar">
+        <span class="pdf-bar-label">📄 對內容有疑慮？直接開啟原檔 PDF 核對：</span>
+        ${links
+          .map(
+            (l) => `<a href="${l.url}" target="_blank" rel="noopener" class="pdf-link-btn ${l.kind || ""}">📄 ${escapeHtml(l.label)} ↗</a>`
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderPadviewModalCard(pv, isDrug) {
+    if (!pv) return "";
+    const conflictHtml = pv.has_conflict
+      ? `<div class="conflict-banner">⚠️ 衝突警示（引用來自台灣《乖乖手冊》padview2022May25 第 ${pv.page} 頁，與現有 DynaMed／UpToDate 實證有差異）：<br>${escapeHtml(pv.conflict_note)}</div>`
+      : "";
+    return `
+      <div class="padview-card ${pv.has_conflict ? "conflict" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 class="modal-section-title" style="margin:0;">📙 台灣兒科《乖乖手冊》參考對照（padview2022May25 第 ${pv.page} 頁）</h3>
+          <a href="${pv.pdf_url}" target="_blank" rel="noopener" class="pdf-link-btn padview">📄 跳轉乖乖手冊第 ${pv.page} 頁 PDF ↗</a>
+        </div>
+        ${
+          isDrug
+            ? `<div style="font-size:13.2px;line-height:1.6;">
+                <div><b>台灣常見品項：</b>${escapeHtml(pv.brand)}</div>
+                <div><b>乖乖手冊用法：</b>${highlightClinicalText(pv.dose)}</div>
+              </div>`
+            : `<div style="font-size:13.2px;line-height:1.6;">${highlightClinicalText(pv.summary)}</div>`
+        }
+        ${conflictHtml}
+      </div>
+    `;
   }
 
   // --- FLOATING DETAIL MODAL (DRUG & TOPIC, CN/EN TOGGLE) ---
@@ -692,6 +732,8 @@
         }
       }
 
+      bodyHtml += renderPadviewModalCard(d.padview, true);
+      bodyHtml += renderPdfLinksBar(d.pdf_links);
       bodyHtml += `<div class="source-tag"><b>實證文獻來源：</b>${escapeHtml((d.sources || []).join(" ｜ ") || "兒科實證藥典")}</div>`;
       $("detailModalBody").innerHTML = bodyHtml;
 
@@ -891,6 +933,8 @@
           ${s2Html}
           ${s3Html}
           ${s4Html}
+          ${renderPadviewModalCard(t.padview, false)}
+          ${renderPdfLinksBar(t.pdf_links)}
           <div class="source-tag"><b>實證來源：</b>${escapeHtml(t.source_label)}</div>
         `;
 
@@ -1006,13 +1050,18 @@
           })
           .join(" ");
         const routesHtml = d.routes.length ? `<span class="badge badge-cat">${escapeHtml(d.routes[0])}</span>` : "";
+        const pvBadge = d.padview
+          ? d.padview.has_conflict
+            ? `<span class="badge badge-critical" title="與乖乖手冊有差異，點開檢視衝突說明">⚠️ 乖乖手冊衝突 (P.${d.padview.page})</span>`
+            : `<span class="badge badge-warning">📙 乖乖 P.${d.padview.page}</span>`
+          : "";
         return `
           <div class="drug-card" data-drug-key="${d.key}">
             <div class="drug-card-head">
               <div>
-                <div class="drug-name">${escapeHtml(d.name)}</div>
+                <div class="drug-name">${escapeHtml(d.name)} ${pvBadge}</div>
                 <p class="drug-note">${escapeHtml(d.note)}</p>
-                <span class="card-open-hint">🔍 點擊開啟中／英實證劑量與安全警訊 →</span>
+                <span class="card-open-hint">🔍 點擊開啟中／英實證表格與原檔 PDF 連結 →</span>
               </div>
               <div style="text-align:right;display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex-shrink:0;">
                 <div>${atcHtml || '<span class="badge badge-cat">無ATC</span>'}</div>
@@ -1360,6 +1409,144 @@
     });
   }
 
+  // --- TAB 3.5: Taiwan Padview Handbook (乖乖手冊對照) ---
+  function renderPadviewCategories() {
+    const hb = DATA.padview_handbook;
+    if (!hb || !$("padviewCatBar")) return;
+    const cats = ["全部", ...new Set(hb.items.map((x) => x.cat))];
+    $("padviewCatBar").innerHTML = cats
+      .map((c) => `<button class="filter-btn ${c === activePadviewCat ? "active" : ""}" data-pcat="${c}">${c}</button>`)
+      .join("");
+    $("padviewCatBar").querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activePadviewCat = btn.dataset.pcat;
+        renderPadviewCategories();
+        renderPadviewTable();
+      });
+    });
+  }
+
+  function calcPadviewWeightHint(calcObj) {
+    if (!calcObj) return "—";
+    const w = weightKg;
+    if (calcObj.type === "div") {
+      const v = Math.min(w / calcObj.divisor, calcObj.max || 9999);
+      return `<span class="dose-chip">${fmt(v, 2)} ${calcObj.unit}</span>`;
+    }
+    if (calcObj.type === "range_div") {
+      const v1 = Math.min(w / calcObj.d1, calcObj.max || 9999);
+      const v2 = Math.min(w / calcObj.d2, calcObj.max || 9999);
+      return `<span class="dose-chip">${fmt(v1, 1)}–${fmt(v2, 1)} ${calcObj.unit}</span>`;
+    }
+    if (calcObj.type === "mul") {
+      const v = Math.min(w * calcObj.factor, calcObj.max || 9999);
+      return `<span class="dose-chip">${fmt(v, 2)} ${calcObj.unit}</span>`;
+    }
+    return "—";
+  }
+
+  function renderPadviewTable() {
+    const hb = DATA.padview_handbook;
+    if (!hb || !$("padviewTableWrap")) return;
+    if ($("padviewWeightBadge")) $("padviewWeightBadge").textContent = `目前連動體重：${weightKg} kg`;
+    const q = ($("padviewFilter") ? $("padviewFilter").value : "").trim().toLowerCase();
+    const onlyConf = $("padviewConflictOnly") ? $("padviewConflictOnly").checked : false;
+
+    const list = hb.items.filter((it) => {
+      if (activePadviewCat !== "全部" && it.cat !== activePadviewCat) return false;
+      if (onlyConf && !it.has_conflict) return false;
+      if (!q) return true;
+      return (
+        it.name.toLowerCase().includes(q) ||
+        it.brand.toLowerCase().includes(q) ||
+        it.dose.toLowerCase().includes(q) ||
+        it.cat.toLowerCase().includes(q)
+      );
+    });
+
+    $("padviewTableWrap").innerHTML = `
+      <table class="modal-table">
+        <thead>
+          <tr>
+            <th style="width:15%">藥品成分 / 類別</th>
+            <th style="width:20%">台灣常見品項</th>
+            <th style="width:30%">乖乖手冊用法（原檔引用）</th>
+            <th style="width:14%">依 ${weightKg} kg 速算</th>
+            <th style="width:21%">與實證差異 / 原檔頁碼</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list
+            .map(
+              (it) => `
+            <tr class="${it.has_conflict ? "locked-row" : ""}">
+              <td>
+                <div style="font-weight:800;">
+                  ${it.drug_key ? `<a href="#" data-open-drug="${it.drug_key}" style="color:var(--primary-dark);text-decoration:underline;">${escapeHtml(it.name)}</a>` : escapeHtml(it.name)}
+                </div>
+                <span class="badge badge-cat">${escapeHtml(it.cat)}</span>
+              </td>
+              <td><small>${escapeHtml(it.brand)}</small></td>
+              <td>${highlightClinicalText(it.dose)}</td>
+              <td>${calcPadviewWeightHint(it.calc)}</td>
+              <td>
+                ${it.has_conflict ? `<div style="margin-bottom:5px;"><span class="badge badge-critical">⚠️ 與實證衝突</span><div style="font-size:12px;margin-top:3px;line-height:1.45;">${escapeHtml(it.conflict_note)}</div></div>` : '<span class="badge badge-ok">與實證方向一致</span> '}
+                <a href="${it.pdf_url}" target="_blank" rel="noopener" class="pdf-link-btn padview" style="margin-top:4px;padding:3px 8px;font-size:11.5px;">📄 乖乖 P.${it.page} ↗</a>
+              </td>
+            </tr>
+          `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+
+    $("padviewTableWrap").querySelectorAll("[data-open-drug]").forEach((a) => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        const drug = DATA.drugs.find((x) => x.key === a.dataset.openDrug);
+        if (drug) openDetailModal("drug", drug);
+      });
+    });
+
+    // Reference cards (P.15 ETT & BP, P.16 GCS)
+    if ($("padviewRefCards") && !$("padviewRefCards").dataset.rendered) {
+      $("padviewRefCards").dataset.rendered = "1";
+      $("padviewRefCards").innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🫁 氣管內管 ETT 參考表（乖乖手冊 P.15）</h2>
+            <a href="pdfs/padview2022May25.pdf#page=15" target="_blank" rel="noopener" class="pdf-link-btn padview">📄 原檔 P.15 ↗</a>
+          </div>
+          <div class="conflict-banner" style="margin-top:0;margin-bottom:10px;">
+            ⚠️ 衝突提醒（引用來自乖乖手冊 P.15）：乖乖手冊公式為無氣囊（Uncuffed）<b>4 + Age/4</b>（Croup 減 0.5 mm）；現代 PALS 實證建議優先使用<strong>有氣囊（Cuffed）氣管內管，公式為 3.5 + Age/4</strong>。
+          </div>
+          <table class="data-table">
+            <thead><tr><th>年齡</th><th>體重</th><th>內徑 (mm)</th><th>固定深度 (cm)</th></tr></thead>
+            <tbody>
+              ${hb.ett_table.map((r) => `<tr><td><b>${r.age}</b></td><td>${r.wt}</td><td>${r.id}</td><td>${r.depth}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🩺 兒科高血壓百分位速查（乖乖手冊 P.15）</h2>
+            <a href="pdfs/padview2022May25.pdf#page=15" target="_blank" rel="noopener" class="pdf-link-btn padview">📄 原檔 P.15 ↗</a>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>年齡層</th><th>偏高 (90–94%)</th><th>高血壓 (95–99%)</th><th>嚴重 (≥99%)</th></tr></thead>
+            <tbody>
+              ${hb.bp_table.map((r) => `<tr><td><b>${r.age}</b></td><td>${r.p90}</td><td>${r.p95}</td><td><span class="hl-danger">${r.p99}</span></td></tr>`).join("")}
+            </tbody>
+          </table>
+          <div class="note-box info" style="margin-top:10px;">
+            📘 另有<strong>兒科昏迷指數 GCS（&lt;4 歲 vs &gt;4 歲對照）</strong>，可直接點此查閱：<a href="pdfs/padview2022May25.pdf#page=16" target="_blank" rel="noopener" style="font-weight:800;color:var(--primary-dark);">開啟乖乖手冊第 16 頁 ↗</a>
+          </div>
+        </div>
+      `;
+    }
+  }
+
   // --- TAB 4: Audit Report ---
   function renderAudit() {
     const sevClass = { critical: "badge-critical", warning: "badge-warning", info: "badge-info", ok: "badge-ok" };
@@ -1391,7 +1578,7 @@
   // --- TAB 5: Sources Manifest ---
   function renderSources() {
     const c = DATA.meta.counts;
-    const total = c.uptodate_pdfs + c.dynamed_drug_pdfs + c.dynamed_topics;
+    const total = c.uptodate_pdfs + c.dynamed_drug_pdfs + c.dynamed_topics + (c.padview_pdf || 0);
     $("sourcesBody").innerHTML = `
       <div class="grid-3" style="margin-bottom:16px;">
         <div class="stat-card blue">
@@ -1406,9 +1593,14 @@
           <div style="font-size:12px;color:var(--text-muted)">DynaMed 兒科疾病指引</div>
           <div style="font-size:26px;font-weight:800;color:var(--ok)">${c.dynamed_topics} 份 PDF</div>
         </div>
+        <div class="stat-card amber">
+          <div style="font-size:12px;color:var(--text-muted)">台灣兒科《乖乖手冊》補充對照</div>
+          <div style="font-size:22px;font-weight:800;color:var(--warn);margin-bottom:6px;">padview2022May25.pdf (16 頁)</div>
+          <a href="pdfs/padview2022May25.pdf" target="_blank" rel="noopener" class="pdf-link-btn padview">📄 開啟乖乖手冊原檔 PDF ↗</a>
+        </div>
       </div>
       <div class="note-box info">
-        本網站所有劑量計算、藥典內容、ATC 碼對照與實證覆核報告，均 100% 嚴格依據上述共 <b>${total} 份 DynaMed &amp; UpToDate 兒科實證 PDF</b> 彙整建置。
+        本網站所有劑量計算、藥典內容、ATC 碼對照與實證覆核報告，均 100% 嚴格依據上述共 <b>${total} 份實證原檔 PDF</b> 彙整建置。每筆藥品與疾病專論懸浮視窗底部皆提供<strong>直連原檔 PDF 超連結</strong>，看診有疑慮時可一鍵開啟原檔核對。
       </div>
     `;
   }
@@ -1624,6 +1816,8 @@
 
   $("drugLocalFilter").addEventListener("input", renderDrugList);
   $("topicLocalFilter").addEventListener("input", renderTopicList);
+  if ($("padviewFilter")) $("padviewFilter").addEventListener("input", renderPadviewTable);
+  if ($("padviewConflictOnly")) $("padviewConflictOnly").addEventListener("change", renderPadviewTable);
   $("btnClearAtc").addEventListener("click", () => {
     activeAtcFilter = null;
     $("atcBanner").classList.remove("show");
@@ -1661,6 +1855,7 @@
 
   $("badgeDrugs").textContent = DATA.drugs.length;
   $("badgeTopics").textContent = DATA.topics.length;
+  if ($("badgePadview") && DATA.padview_handbook) $("badgePadview").textContent = DATA.padview_handbook.items.length;
 
   initTheme();
   initCollapsibleCards();
@@ -1669,6 +1864,8 @@
   renderDrugList();
   renderTopicCategories();
   renderTopicList();
+  renderPadviewCategories();
+  renderPadviewTable();
   renderAudit();
   renderSources();
   initGlobalSearch();
